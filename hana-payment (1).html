@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>کفش هانا</title>
+<style>
+:root{--bg:#FBF7F2;--ink:#1F1A17;--ac:#B5442E;--sd:#EADFD2;--mut:#5A4F47;--ln:#E0D5C8}
+*{box-sizing:border-box}
+body{margin:0;font-family:Vazirmatn,Tahoma,sans-serif;background:var(--bg);color:var(--ink);line-height:1.7}
+button,input,select,textarea{font:inherit}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--ln);position:sticky;top:0;background:var(--bg);z-index:5}
+.logo{font-size:24px;font-weight:800;color:var(--ac);cursor:pointer;margin-inline-end:auto}
+.btn{background:var(--ink);color:#fff;border:0;border-radius:24px;padding:10px 18px;min-height:44px;cursor:pointer}
+.btn.ac{background:var(--ac)}.btn.ln{background:transparent;color:var(--ink);border:1px solid var(--ink)}.btn.sm{min-height:36px;padding:4px 12px;font-size:14px}
+.btn.rd{background:#8B1E1E}
+input,select,textarea{border:1px solid #C9BBAA;border-radius:12px;padding:10px 12px;background:#fff;width:100%;min-height:44px}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.chip{border:1px solid var(--ln);background:#fff;border-radius:20px;padding:6px 16px;cursor:pointer;min-height:40px}
+.chip.on{background:var(--ink);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+.card{background:#fff;border-radius:16px;padding:10px;cursor:pointer;border:1px solid var(--ln);display:flex;flex-direction:column;gap:4px}
+.im{aspect-ratio:1;background:var(--sd);border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.im img{width:100%;height:100%;object-fit:cover}
+.pr{font-weight:700;color:var(--ac)}s{color:#6B5E54;font-size:13px}
+em{color:#8B1E1E;font-style:normal;font-size:13px}
+#modal{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;justify-content:center;z-index:20}
+#modal.on{display:flex}
+.box{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px;display:flex;flex-direction:column;gap:10px}
+@media(min-width:700px){#modal{align-items:center}.box{border-radius:20px}}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.tbl{display:flex;flex-direction:column;gap:8px}
+.it{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.tabs{display:flex;gap:8px;overflow:auto;padding-bottom:6px}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat div{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:14px}.stat b{font-size:22px;display:block}
+label{font-size:14px;color:var(--mut)}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 20px;border-radius:24px;display:none;z-index:30}
+.hero{background:var(--sd);border-radius:24px;padding:28px 20px;margin-top:8px}
+.hero h1{margin:0 0 6px;font-size:30px}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="modal" onclick="if(event.target.id=='modal')closeM()"><div class="box" id="mb"></div></div><div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL='https://ecrcquzsfpjyhmymiljm.supabase.co';
+const SUPABASE_KEY='sb_publishable_Yxo1Kx_19V6ziRaqPqhdzw_-5xlBOjH';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n||0).toLocaleString('fa-IR')+' تومان';
+const fa2en=s=>String(s??'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+const ST={pending:'در انتظار',processing:'در حال آماده‌سازی',shipped:'ارسال شد',delivered:'تحویل شد',cancelled:'لغو شد'};const PST={unpaid:'پرداخت‌نشده',under_review:'در انتظار بررسی فیش',paid:'پرداخت تأیید شد',rejected:'فیش رد شد'};
+const ICO='<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#8a7a6c" stroke-width="1.5" stroke-linejoin="round"><path d="M3 16v-3l5-1 3-4 3 3 4 1c2 .5 3 1.5 3 3v1z"/><path d="M3 19h18"/></svg>';
+const S={products:[],categories:[],orders:[],cart:[],user:null,profile:null,q:'',cat:'همه',sort:'new',tab:'dash',coupon:''};
+let busy=false;
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2800)};
+const modal=h=>{$('#mb').innerHTML=h;$('#modal').classList.add('on')};
+const closeM=()=>$('#modal').classList.remove('on');
+const v=id=>($('#'+id)?.value||'').trim();
+const go=h=>{location.hash=h};
+const price=p=>Math.round(Number(p.price)*(100-Number(p.discount_pct||0))/100);
+function friendly(e){const m=e?.message||String(e||'خطای نامشخص');if(/invalid login credentials/i.test(m))return 'ایمیل یا رمز عبور اشتباه است.';if(/email.*not.*confirmed/i.test(m))return 'ابتدا ایمیل خود را از طریق لینک تأیید داخل پیام باز کنید.';if(/email.*already.*registered|user already registered/i.test(m))return 'این ایمیل قبلاً ثبت‌نام کرده است؛ وارد حساب شوید.';if(/invalid email/i.test(m))return 'ایمیل معتبر نیست.';if(/insufficient stock/i.test(m))return 'موجودی این محصول کافی نیست.';if(/invalid coupon/i.test(m))return 'کد تخفیف معتبر نیست یا منقضی شده است.';if(/login required/i.test(m))return 'ابتدا وارد حساب کاربری شوید.';if(/invalid shipping info/i.test(m))return 'اطلاعات گیرنده، موبایل یا آدرس معتبر نیست.';return m}
+async function loadProfile(){if(!S.user){S.profile=null;return}const {data,error}=await sb.from('profiles').select('*').eq('id',S.user.id).maybeSingle();if(error)throw error;S.profile=data}
+async function loadProducts(){const {data,error}=await sb.from('products').select('id,name,description,price,discount_pct,image_url,is_active,created_at,category_id,categories(name),product_sizes(id,size,stock)').eq('is_active',true).order('created_at',{ascending:false});if(error)throw error;S.products=(data||[]).map(p=>({...p,cat:p.categories?.name||'بدون دسته',sizes:p.product_sizes||[],stock:(p.product_sizes||[]).reduce((a,x)=>a+Number(x.stock),0)}));const {data:c,error:ce}=await sb.from('categories').select('id,name,sort_order').order('sort_order');if(!ce)S.categories=c||[]}
+async function init(){try{const {data:{session}}=await sb.auth.getSession();S.user=session?.user||null;await loadProfile();await loadProducts();route()}catch(e){$('#app').innerHTML=`<div class="wrap"><h2>خطا در اتصال</h2><p>${esc(friendly(e))}</p><button class="btn" onclick="init()">تلاش دوباره</button></div>`}}
+sb.auth.onAuthStateChange(async(_event,session)=>{S.user=session?.user||null;try{await loadProfile()}catch(e){console.error(e)}if(location.hash==='#/admin')admin();else route()});
+addEventListener('hashchange',route);
+const head=()=>`<header><div class="logo" onclick="go('#/')">هانا</div><button class="btn ln sm" onclick="go('#/orders')">سفارش‌های من</button><button class="btn ln sm" onclick="${S.user?'logout()':'authM()'}">${S.user?'خروج ('+esc(S.profile?.full_name||S.user.phone||'کاربر')+')':'ورود / ثبت‌نام'}</button><button class="btn ac" onclick="cartM()">سبد (${S.cart.reduce((a,c)=>a+c.qty,0).toLocaleString('fa-IR')})</button></header>`;
+function route(){if(location.hash==='#/admin')admin();else if(location.hash==='#/orders')myOrders();else shop()}
+function shop(){const cats=['همه',...S.categories.map(c=>c.name)];$('#app').innerHTML=head()+`<div class="wrap"><div class="hero"><h1>قدم‌هایت را با هانا انتخاب کن</h1><div>کفش راحت برای هر سلیقه</div></div><div class="row" style="margin-top:12px"><input id="q" placeholder="جستجوی کفش..." value="${esc(S.q)}" oninput="S.q=this.value;grid()" style="flex:2;min-width:160px"><select style="flex:1;min-width:120px" onchange="S.sort=this.value;grid()"><option value="new">جدیدترین</option><option value="lo">ارزان‌ترین</option><option value="hi">گران‌ترین</option></select></div><div class="chips">${cats.map(c=>`<button class="chip ${c===S.cat?'on':''}" onclick="S.cat='${esc(c)}';shop()">${esc(c)}</button>`).join('')}</div><div class="grid" id="grid"></div><p style="text-align:center;margin-top:24px"><button class="btn ln sm" onclick="go('#/admin')">مدیریت فروشگاه</button></p></div>`;$('#q').value=S.q;grid();$('#app').querySelector('select').value=S.sort}
+function grid(){const el=$('#grid');if(!el)return;let l=S.products.filter(p=>(S.cat==='همه'||p.cat===S.cat)&&p.name.toLowerCase().includes(S.q.trim().toLowerCase()));if(S.sort==='lo')l.sort((a,b)=>price(a)-price(b));if(S.sort==='hi')l.sort((a,b)=>price(b)-price(a));if(S.sort==='new')l.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));el.innerHTML=l.map(p=>`<div class="card" onclick="openP(${p.id})"><div class="im">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`:ICO}</div><b>${esc(p.name)}</b><div>${p.discount_pct?`<s>${fmt(p.price)}</s> `:''}<span class="pr">${fmt(price(p))}</span></div>${p.stock?'':'<em>ناموجود</em>'}</div>`).join('')||'<p>هنوز محصولی ثبت نشده است.</p>'}
+function openP(id){const p=S.products.find(x=>x.id===id);if(!p)return;const sizes=p.sizes.filter(x=>x.stock>0);modal(`<div class="im" style="max-height:260px">${p.image_url?`<img src="${esc(p.image_url)}" alt="">`:ICO}</div><h3 style="margin:0">${esc(p.name)}</h3><div class="row"><span>${esc(p.cat)}</span><span class="pr">${fmt(price(p))}</span></div><p>${esc(p.description||'')}</p><label>سایز</label><select id="sz">${sizes.map(s=>`<option value="${esc(s.size)}">${esc(s.size)} (موجودی ${s.stock})</option>`).join('')}</select>${sizes.length?`<button class="btn ac" onclick="addC(${p.id})">افزودن به سبد</button>`:'<em>در حال حاضر ناموجود است.</em>'}<button class="btn ln" onclick="closeM()">بستن</button>`)}
+function addC(id){const p=S.products.find(x=>x.id===id),size=v('sz'),variant=p?.sizes.find(x=>x.size===size);if(!variant)return toast('این سایز موجود نیست');const c=S.cart.find(x=>x.id===id&&x.size===size);if((c?c.qty:0)+1>variant.stock)return toast('موجودی کافی نیست');c?c.qty++:S.cart.push({id,size,qty:1});closeM();route();toast('به سبد اضافه شد')}
+function cartM(){const rows=S.cart.map((c,i)=>({c,i,p:S.products.find(x=>x.id===c.id)})).filter(x=>x.p);if(!rows.length)return modal('<p>سبد خرید خالی است.</p><button class="btn ln" onclick="closeM()">بستن</button>');const sub=rows.reduce((a,r)=>a+price(r.p)*r.c.qty,0);modal(`<h3 style="margin:0">سبد خرید</h3>${rows.map(r=>`<div class="it"><div class="row"><b>${esc(r.p.name)}</b><span>سایز ${esc(r.c.size)}</span></div><div class="row"><span>${fmt(price(r.p)*r.c.qty)}</span><span><button class="btn sm" onclick="qty(${r.i},-1)">−</button> ${r.c.qty.toLocaleString('fa-IR')} <button class="btn sm" onclick="qty(${r.i},1)">+</button></span></div></div>`).join('')}<div class="row"><input id="cp" placeholder="کد تخفیف (اختیاری)" style="flex:1" value="${esc(S.coupon)}"></div><small>اعتبار کد تخفیف هنگام ثبت سفارش در سرور بررسی می‌شود.</small><div class="row"><b>جمع کالاها: ${fmt(sub)}</b></div><button class="btn ac" onclick="S.coupon=v('cp').toUpperCase();checkoutM()">ادامه و ثبت سفارش</button><button class="btn ln" onclick="closeM()">بستن</button>`)}
+function qty(i,d){const c=S.cart[i],p=S.products.find(x=>x.id===c.id),s=p?.sizes.find(x=>x.size===c.size);c.qty+=d;if(c.qty>(s?.stock||0)){c.qty=s?.stock||0;toast('موجودی کافی نیست')}if(c.qty<=0)S.cart.splice(i,1);if(!S.cart.length){closeM();route()}else cartM()}
+function authM(reg=false){modal(`<h3 style="margin:0">${reg?'ثبت‌نام':'ورود'}</h3>${reg?'<input id="nm" placeholder="نام و نام خانوادگی">':''}<input id="em" type="email" placeholder="ایمیل" inputmode="email" autocomplete="email"><input id="pw" type="password" placeholder="رمز عبور (حداقل ۶ کاراکتر)" autocomplete="current-password"><button class="btn ac" onclick="${reg?'reg()':'login()'}">${reg?'ثبت‌نام':'ورود'}</button><button class="btn ln" onclick="authM(${!reg})">${reg?'حساب دارم':'حساب ندارم'}</button><small>ورود و ثبت‌نام با ایمیل و رمز عبور انجام می‌شود. برای ثبت سفارش، شماره موبایل و نشانی را در مرحله ارسال وارد می‌کنید.</small>`)}
+async function reg(){const email=v('em').toLowerCase(),name=v('nm'),password=v('pw');if(!name||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<6)return toast('نام، ایمیل معتبر و رمز حداقل ۶ کاراکتری وارد کنید');try{const {data,error}=await sb.auth.signUp({email,password,options:{data:{full_name:name,phone:null}}});if(error)throw error;if(!data.session){modal(`<h3>ثبت‌نام انجام شد</h3><p>برای فعال شدن حساب، ایمیل خود را باز کنید و روی لینک تأیید Supabase بزنید. سپس با همین ایمیل و رمز وارد شوید.</p><button class="btn ac" onclick="closeM();authM(false)">رفتن به ورود</button>`);return}S.user=data.user;await loadProfile();closeM();route();toast('ثبت‌نام انجام شد')}catch(e){toast(friendly(e))}}
+async function login(){const email=v('em').toLowerCase(),password=v('pw');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!password)return toast('ایمیل و رمز عبور را درست وارد کنید');try{const {data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;S.user=data.user;await loadProfile();closeM();route();toast('وارد شدید')}catch(e){toast(friendly(e))}}
+async function logout(){await sb.auth.signOut();S.user=null;S.profile=null;S.cart=[];route()}
+function checkoutM(){if(!S.user)return authM();modal(`<h3 style="margin:0">اطلاعات ارسال</h3><input id="cn" placeholder="نام گیرنده" value="${esc(S.profile?.full_name||'')}"><input id="cph" placeholder="موبایل (09...)" value="${esc(S.profile?.phone||'') }" inputmode="tel"><textarea id="ca" rows="3" placeholder="آدرس کامل"></textarea><small>پرداخت آنلاین در این نسخه فعال نیست؛ پس از ثبت سفارش برای هماهنگی با شما تماس گرفته می‌شود.</small><button class="btn ac" onclick="place()">ثبت نهایی سفارش</button><button class="btn ln" onclick="cartM()">بازگشت</button>`)}
+async function place(){if(busy)return;const name=v('cn'),phone=fa2en(v('cph')),address=v('ca');if(name.length<2||!/^09\d{9}$/.test(phone)||address.length<10)return toast('نام، موبایل و آدرس را کامل و درست وارد کنید');const items=S.cart.map(c=>({product_id:c.id,size:c.size,qty:c.qty}));if(!items.length)return toast('سبد خرید خالی است');busy=true;try{const {data,error}=await sb.rpc('place_order',{p_items:items,p_name:name,p_phone:phone,p_address:address,p_coupon:S.coupon||null});if(error)throw error;const oid=data;S.cart=[];S.coupon='';await loadProducts();closeM();route();await paymentM(oid)}catch(e){toast(friendly(e))}finally{busy=false}}
+async function myOrders(){if(!S.user){$('#app').innerHTML=head()+'<div class="wrap"><p>برای دیدن سفارش‌ها وارد شوید.</p><button class="btn ac" onclick="authM()">ورود</button></div>';return}$('#app').innerHTML=head()+'<div class="wrap"><h2>سفارش‌های من</h2><div id="orders" class="tbl">در حال دریافت سفارش‌ها...</div></div>';const {data,error}=await sb.from('orders').select('*,order_items(*)').order('created_at',{ascending:false});const el=$('#orders');if(!el)return;if(error){el.textContent=friendly(error);return}el.innerHTML=(data||[]).map(o=>`<div class="it"><div class="row"><b>سفارش ${o.id}</b><span>${ST[o.status]||o.status}</span></div><div>وضعیت پرداخت: <b>${PST[o.payment_status]||'پرداخت‌نشده'}</b></div>${o.order_items.map(i=>`<div>${esc(i.product_name)} | سایز ${esc(i.size)} | ${i.qty} عدد</div>`).join('')}<b>مبلغ نهایی: ${fmt(o.total)}</b>${['unpaid','rejected'].includes(o.payment_status||'unpaid')?`<button class="btn ac sm" onclick="paymentM(${o.id})">ارسال فیش پرداخت</button>`:''}<small>${new Date(o.created_at).toLocaleDateString('fa-IR')}</small></div>`).join('')||'<p>هنوز سفارشی ندارید.</p>'}
+const ah=()=>`<header><div class="logo" onclick="go('#/')">هانا | مدیریت</div><button class="btn ln sm" onclick="go('#/')">مشاهده سایت</button></header>`;
+async function admin(){if(!S.user){$('#app').innerHTML=head()+`<div class="wrap" style="max-width:420px"><h2>ورود مدیر</h2><button class="btn ac" onclick="authM()">ورود / ثبت‌نام</button></div>`;return}try{await loadProfile()}catch(e){}if(S.profile?.role!=='admin'){$('#app').innerHTML=head()+`<div class="wrap"><h2>دسترسی ندارید</h2><p>این بخش فقط برای مدیر فروشگاه است. نقش مدیر را در SQL Editor تنظیم کنید.</p></div>`;return}const T={dash:'داشبورد',prod:'محصولات',ord:'سفارش‌ها',pay:'پرداخت‌ها',cp:'کوپن‌ها',cus:'مشتریان'};$('#app').innerHTML=ah()+`<div class="wrap"><div class="tabs">${Object.entries(T).map(([k,n])=>`<button class="chip ${S.tab===k?'on':''}" onclick="S.tab='${k}';admin()">${n}</button>`).join('')}</div><div id="tb">در حال بارگذاری...</div></div>`;try{if(S.tab==='prod')await adminProducts();else if(S.tab==='ord')await adminOrders();else if(S.tab==='pay')await adminPayments();else if(S.tab==='cp')await adminCoupons();else if(S.tab==='cus')await adminCustomers();else await adminDash()}catch(e){const el=$('#tb');if(el)el.innerHTML=`<p>${esc(friendly(e))}</p>`}}
+async function adminDash(){const [{count:p}, {count:o},{count:u}]=await Promise.all([sb.from('products').select('*',{count:'exact',head:true}),sb.from('orders').select('*',{count:'exact',head:true}),sb.from('profiles').select('*',{count:'exact',head:true})]);$('#tb').innerHTML=`<div class="stat"><div>محصولات<b>${p||0}</b></div><div>سفارش‌ها<b>${o||0}</b></div><div>مشتریان<b>${u||0}</b></div></div>`}
+async function adminProducts(){const {data,error}=await sb.from('products').select('*,categories(name),product_sizes(*)').order('created_at',{ascending:false});if(error)throw error;S.products=(data||[]).map(p=>({...p,cat:p.categories?.name||'',sizes:p.product_sizes||[]}));$('#tb').innerHTML=`<button class="btn ac" onclick="prodM()">+ محصول جدید</button><div class="tbl" style="margin-top:10px">${S.products.map(p=>`<div class="it"><div class="row"><b>${esc(p.name)}</b><span>${esc(p.cat)}</span></div><div>${fmt(p.price)} | تخفیف ${p.discount_pct}% | موجودی ${p.sizes.reduce((a,s)=>a+s.stock,0)}</div><div class="row"><button class="btn sm" onclick="prodM(${p.id})">ویرایش</button><button class="btn rd sm" onclick="delP(${p.id})">حذف</button></div></div>`).join('')}</div>`}
+async function prodM(id){const p=S.products.find(x=>x.id===id)||{name:'',description:'',price:'',discount_pct:0,category_id:'',image_url:'',sizes:[]};const {data:cats}=await sb.from('categories').select('*').order('sort_order');modal(`<h3>${id?'ویرایش محصول':'محصول جدید'}</h3><input id="pn" placeholder="نام محصول" value="${esc(p.name)}"><textarea id="pd" placeholder="توضیحات">${esc(p.description||'')}</textarea><label>دسته‌بندی</label><select id="pc">${(cats||[]).map(c=>`<option value="${c.id}" ${c.id===p.category_id?'selected':''}>${esc(c.name)}</option>`).join('')}</select><input id="pp" inputmode="numeric" placeholder="قیمت به تومان" value="${p.price||''}"><input id="po" inputmode="numeric" placeholder="درصد تخفیف" value="${p.discount_pct||0}"><input id="pi" placeholder="لینک تصویر (اختیاری)" value="${esc(p.image_url||'')}"><label>سایزها و موجودی (مثال: 39:5,40:8,41:3)</label><input id="pz" placeholder="39:5,40:8,41:3" value="${esc(p.sizes.map(s=>s.size+':'+s.stock).join(','))}"><button class="btn ac" onclick="saveP(${id||0})">ذخیره محصول</button><button class="btn ln" onclick="closeM()">انصراف</button>`)}
+async function saveP(id){const name=v('pn'),description=v('pd'),category_id=Number(v('pc')),priceN=Number(fa2en(v('pp'))),discount_pct=Number(fa2en(v('po'))||0),image_url=v('pi'),raw=v('pz');if(name.length<2||!category_id||priceN<=0||discount_pct<0||discount_pct>90)return toast('اطلاعات محصول معتبر نیست');if(image_url&&!/^https?:\/\//i.test(image_url))return toast('لینک تصویر باید با http شروع شود');const sizes=raw.split(',').map(x=>x.trim()).filter(Boolean).map(x=>{const a=x.split(':');return {size:a[0]?.trim(),stock:Number(fa2en(a[1]||'0'))}});if(!sizes.length||sizes.some(s=>!s.size||!Number.isInteger(s.stock)||s.stock<0))return toast('سایزها را مثل 39:5,40:8 وارد کنید');try{let pid=id;if(id){const {error}=await sb.from('products').update({name,description,category_id,price:priceN,discount_pct,image_url:image_url||null}).eq('id',id);if(error)throw error}else{const {data,error}=await sb.from('products').insert({name,description,category_id,price:priceN,discount_pct,image_url:image_url||null}).select('id').single();if(error)throw error;pid=data.id}for(const s of sizes){const {error}=await sb.from('product_sizes').upsert({product_id:pid,size:s.size,stock:s.stock},{onConflict:'product_id,size'});if(error)throw error}closeM();await loadProducts();admin();toast('محصول ذخیره شد')}catch(e){toast(friendly(e))}}
+async function delP(id){if(!confirm('محصول حذف شود؟'))return;const {error}=await sb.from('products').delete().eq('id',id);if(error)return toast(friendly(error));admin();toast('محصول حذف شد')}
+async function adminOrders(){const {data,error}=await sb.from('orders').select('*,order_items(*)').order('created_at',{ascending:false});if(error)throw error;$('#tb').innerHTML=(data||[]).map(o=>`<div class="it"><div class="row"><b>سفارش ${o.id}</b><select style="width:auto" onchange="setSt(${o.id},this.value)">${Object.entries(ST).map(([k,n])=>`<option value="${k}" ${k===o.status?'selected':''}>${n}</option>`).join('')}</select></div><div>${esc(o.receiver_name)} | ${esc(o.phone)}</div><div>${esc(o.address)}</div>${o.order_items.map(i=>`<div>${esc(i.product_name)} | سایز ${esc(i.size)} | ${i.qty} عدد</div>`).join('')}<b>${fmt(o.total)}</b></div>`).join('')||'<p>سفارشی وجود ندارد.</p>'}
+async function setSt(id,status){const {error}=await sb.rpc('admin_set_order_status',{p_order:id,p_status:status});if(error){toast(friendly(error));admin();return}toast('وضعیت سفارش تغییر کرد')}
+async function adminCoupons(){const {data,error}=await sb.from('coupons').select('*').order('code');if(error)throw error;$('#tb').innerHTML=`<div class="row"><input id="cc" placeholder="کد مانند HANA10" style="flex:2"><input id="cpc" placeholder="درصد" inputmode="numeric" style="flex:1"><button class="btn ac" onclick="addCp()">افزودن</button></div><div class="tbl" style="margin-top:10px">${(data||[]).map(c=>`<div class="it row"><span>${esc(c.code)} - ${c.pct}% | استفاده ${c.used_count||0}</span><button class="btn rd sm" onclick="delCp('${esc(c.code)}')">حذف</button></div>`).join('')}</div>`}
+async function addCp(){const code=v('cc').toUpperCase(),pct=Number(fa2en(v('cpc')));if(!/^[A-Z0-9]{3,20}$/.test(code)||pct<1||pct>90)return toast('کد یا درصد معتبر نیست');const {error}=await sb.from('coupons').insert({code,pct});if(error)return toast(friendly(error));admin()}
+async function delCp(code){if(!confirm('کد حذف شود؟'))return;const {error}=await sb.from('coupons').delete().eq('code',code);if(error)return toast(friendly(error));admin()}
+async function adminCustomers(){const {data,error}=await sb.from('profiles').select('id,full_name,phone,created_at').order('created_at',{ascending:false});if(error)throw error;$('#tb').innerHTML=(data||[]).map(u=>`<div class="it row"><span>${esc(u.full_name||'بدون نام')} | ${esc(u.phone||'')}</span><small>${new Date(u.created_at).toLocaleDateString('fa-IR')}</small></div>`).join('')||'<p>مشتری‌ای وجود ندارد.</p>'}
+
+async function paymentM(orderId){
+  if(!S.user){authM();return}
+  try{
+    const [{data:settings,error:se},{data:order,error:oe},{data:subs,error:pe}]=await Promise.all([
+      sb.from('payment_settings').select('card_number,card_holder').eq('id',true).maybeSingle(),
+      sb.from('orders').select('id,total,payment_status').eq('id',orderId).single(),
+      sb.from('payment_submissions').select('status,admin_note').eq('order_id',orderId).order('submitted_at',{ascending:false}).limit(1)
+    ]);
+    if(se)throw se;if(oe)throw oe;if(pe)throw pe;
+    const latest=subs?.[0];
+    if(order.payment_status==='paid'){modal(`<h3>پرداخت تأیید شده است</h3><p>سفارش ${order.id}</p><button class="btn ln" onclick="closeM()">بستن</button>`);return}
+    modal(`<h3 style="margin:0">پرداخت سفارش ${order.id}</h3>
+      <div class="it"><div>مبلغ قابل پرداخت</div><b class="pr">${fmt(order.total)}</b></div>
+      <div class="it"><b>اطلاعات کارت فروشگاه</b><div>شماره کارت: <b id="hanaCard">${esc(settings?.card_number||'هنوز ثبت نشده')}</b></div><div>به نام: <b>${esc(settings?.card_holder||'هنوز ثبت نشده')}</b></div>
+      ${settings?.card_number?`<button class="btn ln sm" onclick="copyCard()">کپی شماره کارت</button>`:''}</div>
+      ${latest?`<p>آخرین وضعیت فیش: <b>${latest.status==='approved'?'تأیید شده':latest.status==='rejected'?'رد شده':'در انتظار بررسی'}</b></p>${latest.admin_note?`<small>توضیح مدیر: ${esc(latest.admin_note)}</small>`:''}`:''}
+      ${settings?.card_number&&settings?.card_holder?`<label>تصویر رسید پرداخت (حداکثر ۵ مگابایت)</label><input id="receiptFile" type="file" accept="image/jpeg,image/png,image/webp"><button class="btn ac" onclick="uploadReceipt(${order.id})">ارسال فیش برای بررسی</button>`:'<p>اطلاعات کارت هنوز توسط مدیر ثبت نشده است. لطفاً بعداً مراجعه کنید.</p>'}
+      <button class="btn ln" onclick="closeM()">بستن</button>`);
+  }catch(e){toast(friendly(e))}
+}
+function copyCard(){
+  const n=$('#hanaCard')?.textContent||'';
+  if(n&&navigator.clipboard?.writeText){navigator.clipboard.writeText(n.replace(/\D/g,'')).then(()=>toast('شماره کارت کپی شد')).catch(()=>toast('کپی خودکار ممکن نیست'))}
+  else toast('کپی خودکار در این مرورگر پشتیبانی نمی‌شود');
+}
+async function uploadReceipt(orderId){
+  const file=$('#receiptFile')?.files?.[0];
+  if(!file)return toast('ابتدا تصویر فیش را انتخاب کنید');
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type))return toast('فقط تصویر JPG، PNG یا WEBP مجاز است');
+  if(file.size>5*1024*1024)return toast('حجم تصویر باید حداکثر ۵ مگابایت باشد');
+  try{
+    const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+    const path=`${S.user.id}/${orderId}/${Date.now()}.${ext}`;
+    const {error:up}=await sb.storage.from('receipts').upload(path,file,{contentType:file.type,upsert:false});
+    if(up)throw up;
+    const {error:ins}=await sb.from('payment_submissions').insert({order_id:orderId,user_id:S.user.id,receipt_path:path});
+    if(ins)throw ins;
+    modal(`<h3>فیش ارسال شد ✓</h3><p>فیش پرداخت سفارش ${orderId} برای بررسی مدیر ارسال شد.</p><p>وضعیت پس از بررسی در بخش سفارش‌های من نمایش داده می‌شود.</p><button class="btn ac" onclick="closeM();go('#/orders')">مشاهده سفارش‌ها</button>`);
+  }catch(e){toast(friendly(e))}
+}
+async function adminPayments(){
+  const [{data:settings,error:se},{data:subs,error:pe}]=await Promise.all([
+    sb.from('payment_settings').select('*').eq('id',true).maybeSingle(),
+    sb.from('payment_submissions').select('*').order('submitted_at',{ascending:false})
+  ]);
+  if(se)throw se;if(pe)throw pe;
+  const ids=[...new Set((subs||[]).map(x=>x.order_id))];
+  let orders=[];
+  if(ids.length){const {data,error}=await sb.from('orders').select('id,receiver_name,phone,total,payment_status').in('id',ids);if(error)throw error;orders=data||[]}
+  const om=Object.fromEntries(orders.map(o=>[o.id,o]));
+  const cards=(subs||[]).map(x=>({...x,o:om[x.order_id]}));
+  const htmlCards=await Promise.all(cards.map(async x=>{
+    let url='';
+    const {data}=await sb.storage.from('receipts').createSignedUrl(x.receipt_path,600);
+    if(data?.signedUrl)url=data.signedUrl;
+    return `<div class="it"><div class="row"><b>سفارش ${x.order_id}</b><span>${x.status==='approved'?'تأییدشده':x.status==='rejected'?'ردشده':'در انتظار بررسی'}</span></div>
+      <div>${esc(x.o?.receiver_name||'')} | ${esc(x.o?.phone||'')}</div><b>${fmt(x.o?.total||0)}</b>
+      <small>ارسال: ${new Date(x.submitted_at).toLocaleString('fa-IR')}</small>
+      ${url?`<a href="${url}" target="_blank" rel="noopener">مشاهده تصویر فیش</a>`:'<small>دریافت تصویر فیش ناموفق بود.</small>'}
+      ${x.status==='pending_review'?`<input id="note${x.id}" placeholder="توضیح مدیر (اختیاری)"><div class="row"><button class="btn ac sm" onclick="reviewPayment(${x.id},'approved')">تأیید پرداخت</button><button class="btn rd sm" onclick="reviewPayment(${x.id},'rejected')">رد فیش</button></div>`:`<small>توضیح مدیر: ${esc(x.admin_note||'—')}</small>`}
+    </div>`;
+  }));
+  $('#tb').innerHTML=`<h3>اطلاعات کارت مقصد</h3><div class="it">
+    <label>شماره کارت</label><input id="payCard" inputmode="numeric" placeholder="شماره کارت ۱۶ رقمی" value="${esc(settings?.card_number||'')}">
+    <label>نام صاحب کارت</label><input id="payHolder" placeholder="نام و نام خانوادگی" value="${esc(settings?.card_holder||'')}">
+    <button class="btn ac" onclick="savePaymentSettings()">ذخیره اطلاعات کارت</button>
+    </div><h3>فیش‌های پرداخت</h3><div class="tbl">${htmlCards.join('')||'<p>هنوز فیشی ارسال نشده است.</p>'}</div>`;
+}
+async function savePaymentSettings(){
+  const card=v('payCard').replace(/\s/g,''),holder=v('payHolder');
+  if(card&&!/^\d{16}$/.test(fa2en(card)))return toast('شماره کارت باید ۱۶ رقم باشد');
+  if(!holder)return toast('نام صاحب کارت را وارد کنید');
+  const {error}=await sb.from('payment_settings').upsert({id:true,card_number:fa2en(card),card_holder:holder,updated_at:new Date().toISOString()},{onConflict:'id'});
+  if(error)return toast(friendly(error));
+  toast('اطلاعات کارت ذخیره شد');adminPayments();
+}
+async function reviewPayment(id,status){
+  const note=v('note'+id);
+  const {error}=await sb.rpc('admin_review_payment',{p_submission:id,p_status:status,p_note:note||null});
+  if(error)return toast(friendly(error));
+  toast(status==='approved'?'پرداخت تأیید شد':'فیش رد شد');adminPayments();
+}
+
+init();
+</script>
+</body>
+</html>
